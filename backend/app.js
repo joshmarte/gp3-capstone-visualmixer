@@ -4,6 +4,7 @@ const cors = require("cors");
 const userController = require("./controllers/userController.js");
 const audioController = require("./controllers/audioController.js");
 const effectController = require("./controllers/effectsController");
+const deezerController = require("./controllers/deezerController.js");
 
 const app = express();
 
@@ -13,6 +14,7 @@ app.use(express.json());
 app.use("/user", userController);
 app.use("/audio", audioController);
 app.use("/effects", effectController);
+app.use("/deezer", deezerController);
 
 app.get("/", (req, res) => res.status(200).send("Welcome to Mixle backend!"));
 app.get("*", (req, res) => res.status(404).send("Page not found"));

@@ -3,6 +3,7 @@ import MixCard from "./MixCard.js";
 import "../../Styles/mixes.css";
 import { defaultfx } from "../../settings/defaultfx.js";
 import artDB from "../../Actions/art.js";
+import { fetchDeezerPreview, DEEZER_TRACK_ID } from "../../Actions/deezer.js";
 
 const API = process.env.REACT_APP_API_URL;
 
@@ -143,13 +144,8 @@ export default function MixesCard() {
         // Create Master Out Node
         masterOutNode.current = ctx.current.createGain();
 
-        //Fetch Song from Server and decode audio for playback
-        fetch(
-            "https://www.shawnfaber.com/audio/Rezz,%20deadmau5%20-%20Hypnocurrency.flac"
-        )
-            .then((data) => {
-                return data.arrayBuffer();
-            })
+        //Fetch Deezer preview and decode audio for playback
+        fetchDeezerPreview(DEEZER_TRACK_ID)
             .then((arrayBuffer) => {
                 return ctx.current.decodeAudioData(arrayBuffer);
             })
@@ -171,6 +167,7 @@ export default function MixesCard() {
         //create a new audio source from decoded audio
         track.current = ctx.current.createBufferSource();
         track.current.buffer = decodedAudio.current;
+        track.current.loop = true;
 
         //intialize time state, set loading state
         setTime({ current: 0, duration: track.current.buffer.duration });
@@ -271,6 +268,8 @@ export default function MixesCard() {
                       (timerStart.current - loadStart.current) / 1000 +
                       seekOffset.current;
             if (cTime <= 0) cTime = 0;
+            //wrap around since the track loops
+            cTime %= decodedAudio.current.duration;
 
             setTime((prev) => {
                 return {

@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { defaultfx } from "../settings/defaultfx";
+import { fetchDeezerPreview, DEEZER_TRACK_ID } from "../Actions/deezer";
 
 import "../Styles/mixer.css";
 import "../Styles/mixerSubComponentStyles/transport.css";
@@ -121,14 +122,8 @@ const Mixer = (props) => {
             // Create Master Out Node
             masterOutNode.current = ctx.current.createGain();
 
-            //Fetch Song from Server and decode audio for playback
-            fetch(
-                "https://www.shawnfaber.com/audio/Rezz,%20deadmau5%20-%20Hypnocurrency.flac"
-            )
-                .then((data) => {
-                    // console.log(data);
-                    return data.arrayBuffer();
-                })
+            //Fetch Deezer preview and decode audio for playback
+            fetchDeezerPreview(DEEZER_TRACK_ID)
                 .then((arrayBuffer) => {
                     // console.log(arrayBuffer);
                     return ctx.current.decodeAudioData(arrayBuffer);
@@ -154,6 +149,7 @@ const Mixer = (props) => {
         //create a new audio source from decoded audio
         track.current = ctx.current.createBufferSource();
         track.current.buffer = decodedAudio.current;
+        track.current.loop = true;
 
         //intialize time state, set loading state
         setTime({
@@ -299,13 +295,15 @@ const Mixer = (props) => {
             setTime((prev) => {
                 return {
                     ...prev,
+                    //wrap around since the track loops
                     current:
-                        seekOffset.current > 0
+                        (seekOffset.current > 0
                             ? seekOffset.current +
                               (ctx.current.currentTime - seekTimeStamp.current)
                             : ctx.current.currentTime -
                               (timerStart.current - loadStart.current) / 1000 +
-                              seekOffset.current,
+                              seekOffset.current) %
+                        decodedAudio.current.duration,
                 };
             });
         }, 50);
